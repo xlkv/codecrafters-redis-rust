@@ -70,17 +70,10 @@ fn handle_connection(stream: &mut TcpStream) {
 
 
 fn handle_commands(command: RespValue) -> RespValue {
-    let mut response:Vec<RespValue> = Vec::new();
+    let response:Vec<RespValue> = Vec::new();
     match command {
         RespValue::SimpleString(value) => {
-            match value.as_str() {
-                "PING" => {
-                    response.push(RespValue::SimpleString(String::from("PONG")));
-                },
-                _ => {
-                    response.push(RespValue::SimpleString(String::from("UNKNOW COMMAND")));
-                }
-            }
+
         }
         RespValue::Error(value) => {}
         RespValue::Integer(value) => {}
@@ -94,8 +87,21 @@ fn handle_commands(command: RespValue) -> RespValue {
         }
         RespValue::Array(value) => {
             if let Some(value) = value {
-                for value in value {
-                    response.push(handle_commands(value))
+                if let Some(first) = value.first() {
+                    match first {
+                        RespValue::SimpleString(value) => {
+                            match value.as_str() {
+                                "PING" => {
+                                    return RespValue::SimpleString(String::from("PONG"))
+                                }
+                                &_ => {}
+                            }
+                        }
+                        RespValue::Error(value) => {}
+                        RespValue::Integer(value) => {}
+                        RespValue::BulkString(value) => {}
+                        RespValue::Array(value) => {}
+                    }
                 }
             }
         }
