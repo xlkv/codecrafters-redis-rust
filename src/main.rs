@@ -35,29 +35,30 @@ fn init() {
 fn handle_connection(stream: &mut TcpStream) {
     let mut buffer = [0; 512];
     let mut read_byte_count = 0;
-
     loop {
         match stream.read(&mut buffer) {
             Ok(bytes_read) => {
                 read_byte_count += bytes_read;
-                    match std::str::from_utf8(&buffer[..read_byte_count]) {
-                        Ok(command) => {
-                            let command = resp_parser(command.as_ref());
+                if bytes_read == 0 {
+                    break;
+                }
+                match std::str::from_utf8(&buffer[..read_byte_count]) {
+                    Ok(command) => {
+                        let command = resp_parser(command.as_ref());
 
-                            let result = handle_commands(command);
-                            if let Err(e) =stream.write_all(&*resp_encode(&result)) {
-                                println!("TCP reply error: {}", e);
-                                break;
-                            }else{
-                                break;
-                            }
-                        }
-                        Err(e) => {
-                            println!("command parsing error: {}", e);
+                        let result = handle_commands(command);
+                        if let Err(e) =stream.write_all(&*resp_encode(&result)) {
+                            println!("TCP reply error: {}", e);
                             break;
+                        }else{
+                            read_byte_count = 0;
                         }
                     }
-
+                    Err(e) => {
+                        println!("command parsing error: {}", e);
+                        break;
+                    }
+                }
             }
             Err(e) => {
                 println!("read bytes error: {}", e);
@@ -94,7 +95,7 @@ fn handle_commands(command: RespValue) -> RespValue {
         RespValue::Array(value) => {
             if let Some(value) = value {
                 for value in value {
-                    return handle_commands(value)
+                    response.push(handle_commands(value))
                 }
             }
         }
