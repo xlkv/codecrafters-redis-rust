@@ -90,6 +90,7 @@ fn handle_commands(command: RespValue) -> RespValue {
                 if let Some(first) = value.first() {
                     match first {
                         RespValue::SimpleString(value) => {
+                            println!("{:?}", value);
                             match value.as_str() {
                                 "PING" => {
                                     return RespValue::SimpleString(String::from("PONG"))
@@ -99,7 +100,14 @@ fn handle_commands(command: RespValue) -> RespValue {
                         }
                         RespValue::Error(value) => {}
                         RespValue::Integer(value) => {}
-                        RespValue::BulkString(value) => {}
+                        RespValue::BulkString(value) => {
+                            match value.as_slice() {
+                                [command] if command.as_slice() == b"PING" => {
+                                    return RespValue::SimpleString(String::from("PONG"))
+                                }
+                                &_ => {}
+                            }
+                        }
                         RespValue::Array(value) => {}
                     }
                 }
