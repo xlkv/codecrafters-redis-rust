@@ -3,9 +3,10 @@
 pub mod models;
 
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
 use std::panic::set_hook;
 use std::str::Utf8Error;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
 use crate::models::resp_message::{resp_parser, RespValue, resp_encode};
 
 fn main() {
@@ -14,29 +15,31 @@ fn main() {
     init();
 }
 
-fn init() {
+#[tokio::main]
+async fn init() {
     println!("Logs from your program will appear here!");
 
-    let listener = TcpListener::bind("127.0.0.1:6379").unwrap();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:6379")
+        .await
+        .unwrap();
 
-    for stream in listener.incoming() {
-        match stream {
-            Ok(mut _stream) => {
-                println!("accepted new connection");
-                handle_connection(&mut _stream);
-            }
-            Err(e) => {
-                println!("error: {}", e);
-            }
-        }
+    loop {
+
+        let (stream,_) = listener.accept().await.unwrap();
+
+        tokio::spawn(async {
+            handle_connection(stream).await;
+        });
+
     }
 }
 
-fn handle_connection(stream: &mut TcpStream) {
+async  fn handle_connection(mut stream:  TcpStream) {
     let mut buffer = [0; 512];
     let mut read_byte_count = 0;
     loop {
-        match stream.read(&mut buffer) {
+
+        match stream.read(&mut buffer).await {
             Ok(bytes_read) => {
                 read_byte_count += bytes_read;
                 if bytes_read == 0 {
@@ -47,7 +50,7 @@ fn handle_connection(stream: &mut TcpStream) {
                         let command = resp_parser(command.as_ref());
 
                         let result = handle_commands(command);
-                        if let Err(e) =stream.write_all(&*resp_encode(&result)) {
+                        if let Err(e) =stream.write_all(&*resp_encode(&result)).await {
                             println!("TCP reply error: {}", e);
                             break;
                         }else{
