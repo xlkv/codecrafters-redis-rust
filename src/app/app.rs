@@ -140,7 +140,9 @@ impl App {
                                         if let Some(RespValue::BulkString(Some(key))) = args.get(1) {
                                             let key = String::from_utf8_lossy(key);
                                             if let Some(value) =  self.storage.read().unwrap().get(&key.to_string()) {
-                                                return RespValue::SimpleString(String::from(value))
+                                                return RespValue::BulkString(
+                                                    Some(Vec::from(value.as_str()))
+                                                )
                                             }
                                         }
                                     }
