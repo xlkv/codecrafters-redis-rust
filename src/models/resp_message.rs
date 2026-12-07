@@ -1,5 +1,5 @@
 
-#[derive(Debug)]
+#[derive(Debug,Clone)]
 pub enum RespValue {
     SimpleString(String),
     Error(String),

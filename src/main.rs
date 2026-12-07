@@ -88,12 +88,11 @@ fn handle_commands(command: RespValue) -> RespValue {
                 &_ => {}
             }
         }
-        RespValue::Array(value) => {
-            if let Some(value) = value {
-                if let Some(first) = value.first() {
+        RespValue::Array(args) => {
+            if let Some(args) = args {
+                if let Some(first) = args.first() {
                     match first {
                         RespValue::SimpleString(value) => {
-                            println!("{:?}", value);
                             match value.as_str() {
                                 "PING" => {
                                     return RespValue::SimpleString(String::from("PONG"))
@@ -107,6 +106,11 @@ fn handle_commands(command: RespValue) -> RespValue {
                             match value.as_slice() {
                                 [command] if command.as_slice() == b"PING" => {
                                     return RespValue::SimpleString(String::from("PONG"))
+                                }
+                                [command] if command.as_slice() == b"ECHO" => {
+                                    if let Some(msg) = args.get(1) {
+                                        return msg.clone()
+                                    }
                                 }
                                 &_ => {}
                             }
